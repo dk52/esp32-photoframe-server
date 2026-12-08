@@ -68,6 +68,9 @@ type Response struct {
 	// PhotoDateLocal: PhotoTakenAt is a local wall-clock time, not converted
 	// to the frame's timezone.
 	PhotoDateLocal bool
+	// PhotoLocation is where the served photo was taken ("Chania, Greece"),
+	// surfaced for the photo-location overlay. Empty when unknown.
+	PhotoLocation string
 }
 
 // Source is the plugin interface every image source implements. Each Source

@@ -57,6 +57,9 @@ type Image struct {
 	PhotoDateLocal bool           `gorm:"not null;default:false" json:"photo_date_local"`
 	CreatedAt      time.Time      `json:"created_at"`
 	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
+	// PhotoLocation is where the photo was taken ("Chania, Greece"), from
+	// the source's reverse geocoding; empty when unknown.
+	PhotoLocation string `gorm:"not null;default:''" json:"photo_location"`
 }
 
 type Device struct {
@@ -88,6 +91,8 @@ type Device struct {
 	// Palette color name used to letterbox photos in fit mode (passed to
 	// epaper-image-convert --background-color). Empty = CLI default (white).
 	BackgroundColor string `json:"background_color" gorm:"default:''"`
+	// ShowPhotoLocation shows where the photo was taken in the overlay.
+	ShowPhotoLocation bool `json:"show_photo_location" gorm:"not null;default:false"`
 	// Last battery level the frame reported (X-Battery-Percentage header on
 	// image fetches); -1 = never reported
 	BatteryLevel      int        `json:"battery_level" gorm:"default:-1"`

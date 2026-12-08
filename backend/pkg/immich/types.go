@@ -13,6 +13,11 @@ type ExifInfo struct {
 	ExifImageHeight  int    `json:"exifImageHeight"`
 	Orientation      string `json:"orientation"` // EXIF orientation e.g. "1", "6", "Rotate 90 CW"
 	DateTimeOriginal string `json:"dateTimeOriginal"`
+	// Place names Immich reverse-geocodes from the photo's GPS position;
+	// empty (null) for photos without one.
+	City    string `json:"city"`
+	State   string `json:"state"`
+	Country string `json:"country"`
 }
 
 // Asset represents an Immich media asset

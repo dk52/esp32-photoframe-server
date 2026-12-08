@@ -27,6 +27,9 @@ type RemoteAsset struct {
 	PhotoTakenAt *time.Time
 	// PhotoDateLocal: PhotoTakenAt is a local wall-clock time (model.Image).
 	PhotoDateLocal bool
+	// PhotoLocation is where the photo was taken, ready to show
+	// ("Chania, Greece"); empty when unknown.
+	PhotoLocation string
 }
 
 // RemoteAlbum is a source album (or, for search-topic sources, a topic) to sync.
@@ -166,6 +169,23 @@ func upsertAlbumAssets(db *gorm.DB, sc sourceScope, albumID uint, assets []Remot
 			for _, im := range existing {
 				idByExt[im.ExternalID] = im.ID
 			}
+			// Keep the place name of photos synced before, or since edited
+			// upstream, in step with the source.
+			locByExt := make(map[string]string, len(existing))
+			for _, im := range existing {
+				locByExt[im.ExternalID] = im.PhotoLocation
+			}
+			for _, a := range assets {
+				old, ok := locByExt[a.ExternalID]
+				if !ok || old == a.PhotoLocation {
+					continue
+				}
+				if e := tx.Model(&model.Image{}).Where("id = ?", idByExt[a.ExternalID]).
+					Update("photo_location", a.PhotoLocation).Error; e != nil {
+					return e
+				}
+				locByExt[a.ExternalID] = a.PhotoLocation
+			}
 		}
 
 		// Insert assets we don't have yet.
@@ -192,6 +212,7 @@ func upsertAlbumAssets(db *gorm.DB, sc sourceScope, albumID uint, assets []Remot
 				ThumbnailKey:   a.ThumbnailKey,
 				PhotoTakenAt:   a.PhotoTakenAt,
 				PhotoDateLocal: a.PhotoDateLocal,
+				PhotoLocation:  a.PhotoLocation,
 				CreatedAt:      time.Now(),
 				Status:         "pending",
 			}

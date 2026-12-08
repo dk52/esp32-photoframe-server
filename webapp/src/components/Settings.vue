@@ -1625,6 +1625,12 @@
                               hide-details
                             ></v-checkbox>
                             <v-checkbox
+                              v-model="editingDevice.show_photo_location"
+                              label="Show Photo Location"
+                              color="primary"
+                              hide-details
+                            ></v-checkbox>
+                            <v-checkbox
                               v-model="editingDevice.show_weather"
                               label="Show Weather"
                               color="primary"
@@ -3509,6 +3515,7 @@ const openAddDeviceDialog = () => {
     enable_collage: false,
     show_date: false,
     show_photo_date: false,
+    show_photo_location: false,
     show_weather: false,
     weather_lat: null,
     weather_lon: null,
@@ -3661,6 +3668,7 @@ const saveDevice = async () => {
         enable_collage: editingDevice.enable_collage!,
         show_date: editingDevice.show_date!,
         show_photo_date: editingDevice.show_photo_date || false,
+        show_photo_location: editingDevice.show_photo_location || false,
         show_weather: editingDevice.show_weather!,
         weather_lat: editingDevice.weather_lat || 0,
         weather_lon: editingDevice.weather_lon || 0,
@@ -3781,7 +3789,8 @@ const saveDevice = async () => {
         deviceProcessing.backgroundColor || '',
         editingDevice.calendar_connection_id || null,
         deviceSource ? selectedConnectionId.value : null,
-        editingDevice.max_calendar_events || 0
+        editingDevice.max_calendar_events || 0,
+        editingDevice.show_photo_location || false
       );
 
       // Write-only: only send when the field was filled in. Blank leaves any

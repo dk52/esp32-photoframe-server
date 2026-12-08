@@ -233,6 +233,28 @@ func TestUpdateDeviceSetsTheCalendarEventCount(t *testing.T) {
 	assert.Equal(t, 0, a.reload(d).MaxCalendarEvents, "0 is back to automatic")
 }
 
+func TestDeviceShowPhotoLocationSetting(t *testing.T) {
+	a := newTestApp(t)
+
+	rec := a.admin(http.MethodPost, "/api/devices", map[string]any{
+		"host": "127.0.0.1:1", "show_photo_location": true,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	d := decodeJSON[model.Device](t, rec)
+	assert.True(t, d.ShowPhotoLocation)
+	assert.True(t, a.reload(d).ShowPhotoLocation)
+
+	put := func(body map[string]any) int {
+		return a.admin(http.MethodPut, fmt.Sprintf("/api/devices/%d", d.ID), body).Code
+	}
+	// A client that does not send the field leaves it alone.
+	require.Equal(t, http.StatusOK, put(map[string]any{"host": "127.0.0.1:1"}))
+	assert.True(t, a.reload(d).ShowPhotoLocation)
+
+	require.Equal(t, http.StatusOK, put(map[string]any{"host": "127.0.0.1:1", "show_photo_location": false}))
+	assert.False(t, a.reload(d).ShowPhotoLocation)
+}
+
 func TestDeleteDeviceUnbindsItsTokens(t *testing.T) {
 	a := newTestApp(t)
 	d, tok := a.device(model.Device{Name: "Gone"})

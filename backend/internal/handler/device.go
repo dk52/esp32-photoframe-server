@@ -63,6 +63,8 @@ func (h *DeviceHandler) AddDevice(c echo.Context) error {
 		DateFormat           string `json:"date_format"`
 		// Calendar events the layout shows (0: the layout's default).
 		MaxCalendarEvents int `json:"max_calendar_events"`
+		// Show where the photo was taken in the overlay.
+		ShowPhotoLocation bool `json:"show_photo_location"`
 		// Only needed when the frame requires a password on its own HTTP API.
 		HTTPPassword string `json:"http_password"`
 	}
@@ -101,6 +103,12 @@ func (h *DeviceHandler) AddDevice(c echo.Context) error {
 			return respondError(c, http.StatusInternalServerError, err.Error())
 		}
 		device.MaxCalendarEvents = req.MaxCalendarEvents
+	}
+	if req.ShowPhotoLocation {
+		if err := h.db.Model(device).Update("show_photo_location", true).Error; err != nil {
+			return respondError(c, http.StatusInternalServerError, err.Error())
+		}
+		device.ShowPhotoLocation = true
 	}
 	return c.JSON(http.StatusCreated, device)
 }
@@ -378,6 +386,9 @@ func (h *DeviceHandler) UpdateDevice(c echo.Context) error {
 		// Calendar events the layout shows (0: the layout's default; nil:
 		// unchanged, for clients that predate the setting).
 		MaxCalendarEvents *int `json:"max_calendar_events"`
+		// Show where the photo was taken in the overlay (nil: unchanged,
+		// for clients that predate the setting).
+		ShowPhotoLocation *bool `json:"show_photo_location"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return respondError(c, http.StatusBadRequest, "invalid request")
@@ -416,11 +427,17 @@ func (h *DeviceHandler) UpdateDevice(c echo.Context) error {
 	if req.MaxCalendarEvents != nil {
 		fields["max_calendar_events"] = *req.MaxCalendarEvents
 	}
+	if req.ShowPhotoLocation != nil {
+		fields["show_photo_location"] = *req.ShowPhotoLocation
+	}
 	if err := h.db.Model(device).Updates(fields).Error; err != nil {
 		return respondError(c, http.StatusInternalServerError, err.Error())
 	}
 	if req.MaxCalendarEvents != nil {
 		device.MaxCalendarEvents = *req.MaxCalendarEvents
+	}
+	if req.ShowPhotoLocation != nil {
+		device.ShowPhotoLocation = *req.ShowPhotoLocation
 	}
 	device.Source = req.Source
 	device.ImageConnectionID = imageConn

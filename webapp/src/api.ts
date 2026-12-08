@@ -78,6 +78,7 @@ export interface Device {
   enable_collage: boolean;
   show_date?: boolean;
   show_photo_date?: boolean;
+  show_photo_location?: boolean;
   show_weather?: boolean;
   weather_lat?: number;
   weather_lon?: number;
@@ -132,6 +133,7 @@ export const addDevice = async (params: {
   enable_collage: boolean;
   show_date: boolean;
   show_photo_date?: boolean;
+  show_photo_location?: boolean;
   show_weather: boolean;
   weather_lat: number;
   weather_lon: number;
@@ -228,7 +230,8 @@ export const updateDevice = async (
   backgroundColor?: string,
   calendarConnectionId?: number | null,
   imageConnectionId?: number | null,
-  maxCalendarEvents?: number
+  maxCalendarEvents?: number,
+  showPhotoLocation?: boolean
 ) => {
   const response = await api.put(`/devices/${id}`, {
     name,
@@ -255,6 +258,10 @@ export const updateDevice = async (
     // Left out when not given, so the server keeps the stored count.
     ...(maxCalendarEvents !== undefined && {
       max_calendar_events: maxCalendarEvents,
+    }),
+    // Left out when not given, so the server keeps the stored setting.
+    ...(showPhotoLocation !== undefined && {
+      show_photo_location: showPhotoLocation,
     }),
   });
   return response.data;

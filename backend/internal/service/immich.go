@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -228,6 +229,7 @@ func (s *ImmichService) FetchAlbumAssets(album model.Album) ([]RemoteAsset, erro
 			Orientation:    determineOrientation(w, h, a.ExifInfo.Orientation),
 			PhotoTakenAt:   photoDate,
 			PhotoDateLocal: photoDate != nil && local,
+			PhotoLocation:  formatPhotoLocation(a.ExifInfo.City, a.ExifInfo.State, a.ExifInfo.Country),
 		})
 	}
 	return out, nil
@@ -369,4 +371,23 @@ func (s *ImmichService) downloadPreviewFallback(assetID string, originalErr erro
 		return nil, fmt.Errorf("original failed: %w; preview fallback also failed: %v", originalErr, previewErr)
 	}
 	return previewData, nil
+}
+
+// formatPhotoLocation joins the place names of a photo for the overlay: the
+// city and the country ("Chania, Greece"), the region when there is no city,
+// or whatever part is known. Empty when nothing is.
+func formatPhotoLocation(city, state, country string) string {
+	place := strings.TrimSpace(city)
+	if place == "" {
+		place = strings.TrimSpace(state)
+	}
+	country = strings.TrimSpace(country)
+	switch {
+	case place == "":
+		return country
+	case country == "" || strings.EqualFold(place, country):
+		return place
+	default:
+		return place + ", " + country
+	}
 }

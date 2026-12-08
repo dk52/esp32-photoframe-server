@@ -11,6 +11,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -58,6 +59,10 @@ type RenderOptions struct {
 	MaxEvents      int    // events to show; 0 = the layout's default
 	Timezone       string // IANA timezone e.g. "Asia/Taipei" for date formatting
 	DateFormat     string // Go time format string, empty = default "Mon, Jan 02"
+	// ShowPhotoLocation shows PhotoLocation, where the photo was taken
+	// ("Chania, Greece"); nothing is shown when it is empty.
+	ShowPhotoLocation bool
+	PhotoLocation     string
 }
 
 const browserIdleTimeout = 1 * time.Minute
@@ -259,6 +264,8 @@ func (s *RendererService) Render(opts RenderOptions) (image.Image, error) {
 	if showPhotoDate {
 		photoDateStr = formatPhotoDate(*opts.PhotoDate, opts.PhotoDateLocal, opts.Timezone, opts.DateFormat)
 	}
+	photoLocation := strings.TrimSpace(opts.PhotoLocation)
+	showPhotoLocation := opts.ShowPhotoLocation && photoLocation != ""
 
 	data := templateData{
 		Layout:        opts.Layout,
@@ -283,6 +290,9 @@ func (s *RendererService) Render(opts RenderOptions) (image.Image, error) {
 		IsPortrait:    opts.Height > opts.Width,
 		IsSmall:       (opts.Width * opts.Height) < 500000,
 		PhotoRatio:    photoRatio,
+		// Where the photo was taken.
+		ShowPhotoLocation: showPhotoLocation,
+		PhotoLocation:     photoLocation,
 	}
 
 	var htmlBuf bytes.Buffer
@@ -364,6 +374,9 @@ type templateData struct {
 	IsPortrait    bool
 	IsSmall       bool
 	PhotoRatio    float64 // fraction of screen for photo (0.0-1.0)
+	// ShowPhotoLocation is set only when there is a PhotoLocation to show.
+	ShowPhotoLocation bool
+	PhotoLocation     string // where the photo was taken
 }
 
 func imageToBase64(img image.Image) (string, error) {
@@ -594,14 +607,15 @@ const layoutTemplate = `<!DOCTYPE html>
     font-variation-settings: 'FILL' 1;
   }
 
-  .photo-date {
+  .photo-date, .photo-location {
     font-size: var(--secondary-size);
     opacity: 0.75;
     display: flex;
     align-items: center;
     gap: 0.3em;
   }
-  .photo-date .material-symbols-outlined {
+  .photo-date .material-symbols-outlined,
+  .photo-location .material-symbols-outlined {
     font-size: 1.1em;
   }
 
@@ -880,10 +894,11 @@ const layoutTemplate = `<!DOCTYPE html>
   </div>
   <div class="info-panel">
     <div class="info-header">
-      {{if or .ShowDate .ShowPhotoDate}}
+      {{if or .ShowDate .ShowPhotoDate .ShowPhotoLocation}}
       <div>
         {{if .ShowDate}}<div class="date">{{.DateStr}}</div>{{end}}
         {{if .ShowPhotoDate}}<div class="photo-date"><span class="material-symbols-outlined">photo_camera</span> {{.PhotoDateStr}}</div>{{end}}
+        {{if .ShowPhotoLocation}}<div class="photo-location"><span class="material-symbols-outlined">location_on</span> {{.PhotoLocation}}</div>{{end}}
       </div>
       {{end}}
       {{if and .ShowWeather .Weather}}
@@ -918,13 +933,14 @@ const layoutTemplate = `<!DOCTYPE html>
     {{if eq .DisplayMode "fit"}}<img class="photo-blur" src="data:image/jpeg;base64,{{.PhotoBase64}}">{{end}}
     <img class="photo" src="data:image/jpeg;base64,{{.PhotoBase64}}">
   </div>
-  {{if or .ShowDate .ShowPhotoDate .ShowWeather .ShowCalendar}}
+  {{if or .ShowDate .ShowPhotoDate .ShowPhotoLocation .ShowWeather .ShowCalendar}}
   <div class="overlay">
     <div class="overlay-left">
       {{if .ShowDate}}
       <div class="date">{{.DateStr}}</div>
       {{end}}
       {{if .ShowPhotoDate}}<div class="photo-date"><span class="material-symbols-outlined">photo_camera</span> {{.PhotoDateStr}}</div>{{end}}
+      {{if .ShowPhotoLocation}}<div class="photo-location"><span class="material-symbols-outlined">location_on</span> {{.PhotoLocation}}</div>{{end}}
       {{if and .ShowCalendar .NextEvent}}
       <div class="event-inline">
         {{formatEventTime .NextEvent}} &mdash; {{.NextEvent.Summary}}
@@ -958,10 +974,11 @@ const layoutTemplate = `<!DOCTYPE html>
     <img class="photo" src="data:image/jpeg;base64,{{.PhotoBase64}}">
   </div>
   <div class="info-panel">
-    {{if or .ShowDate .ShowPhotoDate (and .ShowWeather .Weather)}}
+    {{if or .ShowDate .ShowPhotoDate .ShowPhotoLocation (and .ShowWeather .Weather)}}
     <div class="info-header">
       {{if .ShowDate}}<div class="date">{{.DateStr}}</div>{{end}}
       {{if .ShowPhotoDate}}<div class="photo-date"><span class="material-symbols-outlined">photo_camera</span> {{.PhotoDateStr}}</div>{{end}}
+      {{if .ShowPhotoLocation}}<div class="photo-location"><span class="material-symbols-outlined">location_on</span> {{.PhotoLocation}}</div>{{end}}
       {{if and .ShowWeather .Weather}}
       <div class="weather-block">
         <span class="material-symbols-outlined weather-icon">{{.Weather.IconName}}</span>
@@ -995,13 +1012,14 @@ const layoutTemplate = `<!DOCTYPE html>
     {{if eq .DisplayMode "fit"}}<img class="photo-blur" src="data:image/jpeg;base64,{{.PhotoBase64}}">{{end}}
     <img class="photo" src="data:image/jpeg;base64,{{.PhotoBase64}}">
   </div>
-  {{if or .ShowDate .ShowPhotoDate .ShowWeather .ShowCalendar}}
+  {{if or .ShowDate .ShowPhotoDate .ShowPhotoLocation .ShowWeather .ShowCalendar}}
   <div class="overlay">
     <div class="overlay-left">
       {{if .ShowDate}}
       <div class="date">{{.DateStr}}</div>
       {{end}}
       {{if .ShowPhotoDate}}<div class="photo-date"><span class="material-symbols-outlined">photo_camera</span> {{.PhotoDateStr}}</div>{{end}}
+      {{if .ShowPhotoLocation}}<div class="photo-location"><span class="material-symbols-outlined">location_on</span> {{.PhotoLocation}}</div>{{end}}
       {{if and .ShowCalendar .NextEvent}}
       <div class="event-inline">
         {{formatEventTime .NextEvent}} &mdash; {{.NextEvent.Summary}}

@@ -35,6 +35,13 @@ func immichAsset(id, typ, name, taken string, w, h int) map[string]any {
 	}
 }
 
+// geotagged adds the place names Immich reverse-geocodes to an asset.
+func geotagged(asset map[string]any, city, state, country string) map[string]any {
+	exif := asset["exifInfo"].(map[string]any)
+	exif["city"], exif["state"], exif["country"] = city, state, country
+	return asset
+}
+
 func newFakeImmichServer(t *testing.T) *fakeImmichServer {
 	t.Helper()
 	f := &fakeImmichServer{}
@@ -52,7 +59,7 @@ func newFakeImmichServer(t *testing.T) *fakeImmichServer {
 			w.Write([]byte(`[{"id":"al1","albumName":"Trip","assetCount":3}]`))
 		case r.URL.Path == "/api/albums/al1":
 			enc.Encode(map[string]any{"id": "al1", "albumName": "Trip", "assetCount": 3, "assets": []any{
-				immichAsset("a1", "IMAGE", "a1.jpg", "2021-06-07T08:09:10.000Z", 80, 120),
+				geotagged(immichAsset("a1", "IMAGE", "a1.jpg", "2021-06-07T08:09:10.000Z", 80, 120), "Chania", "Crete", "Greece"),
 				immichAsset("a2", "IMAGE", "a2.jpg", "", 120, 80),
 				immichAsset("v1", "VIDEO", "v1.mp4", "", 1920, 1080),
 				immichAsset("raw", "IMAGE", "raw.dng", "", 100, 100),
@@ -136,6 +143,8 @@ func TestImmichServiceListsAndImportsSelectedAlbums(t *testing.T) {
 	require.NotNil(t, a2.PhotoTakenAt)
 	assert.Equal(t, 2020, a2.PhotoTakenAt.Year(), "falls back to the local date")
 	assert.True(t, a2.PhotoDateLocal, "the local date is shown as is")
+	assert.Equal(t, "Chania, Greece", a1.PhotoLocation, "the place Immich geocoded")
+	assert.Empty(t, a2.PhotoLocation, "a photo without GPS has no place")
 
 	count, err := svc.GetPhotoCount()
 	require.NoError(t, err)
