@@ -141,6 +141,7 @@ func (s *RendererService) launchBrowser() error {
 	}
 
 	u, err := launcher.New().Bin(path).
+		Env(chromeEnv(os.Environ(), dirWritable, os.TempDir())...).
 		Headless(true).
 		Set("no-sandbox", "").
 		Set("disable-gpu", "").
@@ -158,6 +159,44 @@ func (s *RendererService) launchBrowser() error {
 	s.browser = browser
 	log.Println("Headless Chrome launched successfully")
 	return nil
+}
+
+// chromeEnv returns the environment to launch Chrome with: environ, with HOME
+// pointed at fallback when it is unset or not writable. Chrome keeps its crash
+// database under HOME and exits at startup without one ("chrome_crashpad_handler:
+// --database is required"), which is what happens when the server runs as a
+// user with no home of its own, such as TrueNAS's apps user (568) or
+// docker run --user.
+func chromeEnv(environ []string, writable func(dir string) bool, fallback string) []string {
+	home := ""
+	for _, kv := range environ {
+		if v, ok := strings.CutPrefix(kv, "HOME="); ok {
+			home = v
+		}
+	}
+	if home != "" && writable(home) {
+		return environ
+	}
+	log.Printf("Renderer: HOME %q is not writable; Chrome gets HOME=%s", home, fallback)
+	env := make([]string, 0, len(environ)+1)
+	for _, kv := range environ {
+		if !strings.HasPrefix(kv, "HOME=") {
+			env = append(env, kv)
+		}
+	}
+	return append(env, "HOME="+fallback)
+}
+
+// dirWritable reports whether a file can be created in dir.
+func dirWritable(dir string) bool {
+	f, err := os.CreateTemp(dir, ".write-test-*")
+	if err != nil {
+		return false
+	}
+	name := f.Name()
+	f.Close()
+	os.Remove(name)
+	return true
 }
 
 // closeBrowser shuts down Chrome. Must be called with s.mu held.
