@@ -79,6 +79,7 @@ export interface Device {
   show_date?: boolean;
   show_photo_date?: boolean;
   show_photo_location?: boolean;
+  show_location_qr?: boolean;
   show_weather?: boolean;
   weather_lat?: number;
   weather_lon?: number;
@@ -134,6 +135,7 @@ export const addDevice = async (params: {
   show_date: boolean;
   show_photo_date?: boolean;
   show_photo_location?: boolean;
+  show_location_qr?: boolean;
   show_weather: boolean;
   weather_lat: number;
   weather_lon: number;
@@ -231,7 +233,8 @@ export const updateDevice = async (
   calendarConnectionId?: number | null,
   imageConnectionId?: number | null,
   maxCalendarEvents?: number,
-  showPhotoLocation?: boolean
+  showPhotoLocation?: boolean,
+  showLocationQR?: boolean
 ) => {
   const response = await api.put(`/devices/${id}`, {
     name,
@@ -262,6 +265,9 @@ export const updateDevice = async (
     // Left out when not given, so the server keeps the stored setting.
     ...(showPhotoLocation !== undefined && {
       show_photo_location: showPhotoLocation,
+    }),
+    ...(showLocationQR !== undefined && {
+      show_location_qr: showLocationQR,
     }),
   });
   return response.data;

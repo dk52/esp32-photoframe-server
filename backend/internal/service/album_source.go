@@ -30,6 +30,10 @@ type RemoteAsset struct {
 	// PhotoLocation is where the photo was taken, ready to show
 	// ("Chania, Greece"); empty when unknown.
 	PhotoLocation string
+	// PhotoLatitude and PhotoLongitude are the photo's GPS position; nil
+	// when unknown.
+	PhotoLatitude  *float64
+	PhotoLongitude *float64
 }
 
 // RemoteAlbum is a source album (or, for search-topic sources, a topic) to sync.
@@ -169,22 +173,28 @@ func upsertAlbumAssets(db *gorm.DB, sc sourceScope, albumID uint, assets []Remot
 			for _, im := range existing {
 				idByExt[im.ExternalID] = im.ID
 			}
-			// Keep the place name of photos synced before, or since edited
-			// upstream, in step with the source.
-			locByExt := make(map[string]string, len(existing))
+			// Keep the place (name and coordinates) of photos synced before,
+			// or since edited upstream, in step with the source.
+			byExt := make(map[string]model.Image, len(existing))
 			for _, im := range existing {
-				locByExt[im.ExternalID] = im.PhotoLocation
+				byExt[im.ExternalID] = im
 			}
 			for _, a := range assets {
-				old, ok := locByExt[a.ExternalID]
-				if !ok || old == a.PhotoLocation {
+				old, ok := byExt[a.ExternalID]
+				if !ok {
+					continue
+				}
+				changes := placeChanges(old, a)
+				if len(changes) == 0 {
 					continue
 				}
 				if e := tx.Model(&model.Image{}).Where("id = ?", idByExt[a.ExternalID]).
-					Update("photo_location", a.PhotoLocation).Error; e != nil {
+					Updates(changes).Error; e != nil {
 					return e
 				}
-				locByExt[a.ExternalID] = a.PhotoLocation
+				old.PhotoLocation = a.PhotoLocation
+				old.PhotoLatitude, old.PhotoLongitude = a.PhotoLatitude, a.PhotoLongitude
+				byExt[a.ExternalID] = old
 			}
 		}
 
@@ -213,6 +223,8 @@ func upsertAlbumAssets(db *gorm.DB, sc sourceScope, albumID uint, assets []Remot
 				PhotoTakenAt:   a.PhotoTakenAt,
 				PhotoDateLocal: a.PhotoDateLocal,
 				PhotoLocation:  a.PhotoLocation,
+				PhotoLatitude:  a.PhotoLatitude,
+				PhotoLongitude: a.PhotoLongitude,
 				CreatedAt:      time.Now(),
 				Status:         "pending",
 			}
@@ -513,4 +525,29 @@ func SetSyncAlbums(db *gorm.DB, sc sourceScope, albums []RemoteAlbum) error {
 	pruneDisabledAlbumMemberships(db, sc)
 	gcOrphanImagesForSource(db, sc)
 	return nil
+}
+
+// placeChanges returns the column updates that bring a stored photo's place
+// (name and coordinates) in step with the source's asset; empty when nothing
+// changed.
+func placeChanges(stored model.Image, a RemoteAsset) map[string]interface{} {
+	changes := map[string]interface{}{}
+	if stored.PhotoLocation != a.PhotoLocation {
+		changes["photo_location"] = a.PhotoLocation
+	}
+	if !sameCoordinate(stored.PhotoLatitude, a.PhotoLatitude) ||
+		!sameCoordinate(stored.PhotoLongitude, a.PhotoLongitude) {
+		changes["photo_latitude"] = a.PhotoLatitude
+		changes["photo_longitude"] = a.PhotoLongitude
+	}
+	return changes
+}
+
+// sameCoordinate reports whether two optional coordinates are equal: both
+// unknown, or both known with the same value.
+func sameCoordinate(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }

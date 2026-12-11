@@ -71,6 +71,10 @@ type Response struct {
 	// PhotoLocation is where the served photo was taken ("Chania, Greece"),
 	// surfaced for the photo-location overlay. Empty when unknown.
 	PhotoLocation string
+	// PhotoLatitude and PhotoLongitude are where the served photo was taken,
+	// surfaced for the location QR code. Nil when unknown.
+	PhotoLatitude  *float64
+	PhotoLongitude *float64
 }
 
 // Source is the plugin interface every image source implements. Each Source

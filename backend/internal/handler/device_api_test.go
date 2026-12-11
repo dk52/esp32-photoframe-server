@@ -255,6 +255,29 @@ func TestDeviceShowPhotoLocationSetting(t *testing.T) {
 	assert.False(t, a.reload(d).ShowPhotoLocation)
 }
 
+func TestDeviceShowLocationQRSetting(t *testing.T) {
+	a := newTestApp(t)
+
+	rec := a.admin(http.MethodPost, "/api/devices", map[string]any{
+		"host": "127.0.0.1:1", "show_location_qr": true,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	d := decodeJSON[model.Device](t, rec)
+	assert.True(t, d.ShowLocationQR)
+	assert.True(t, a.reload(d).ShowLocationQR)
+	assert.False(t, a.reload(d).ShowPhotoLocation, "the place name is a setting of its own")
+
+	put := func(body map[string]any) int {
+		return a.admin(http.MethodPut, fmt.Sprintf("/api/devices/%d", d.ID), body).Code
+	}
+	// A client that does not send the field leaves it alone.
+	require.Equal(t, http.StatusOK, put(map[string]any{"host": "127.0.0.1:1"}))
+	assert.True(t, a.reload(d).ShowLocationQR)
+
+	require.Equal(t, http.StatusOK, put(map[string]any{"host": "127.0.0.1:1", "show_location_qr": false}))
+	assert.False(t, a.reload(d).ShowLocationQR)
+}
+
 func TestDeleteDeviceUnbindsItsTokens(t *testing.T) {
 	a := newTestApp(t)
 	d, tok := a.device(model.Device{Name: "Gone"})

@@ -18,6 +18,9 @@ type ExifInfo struct {
 	City    string `json:"city"`
 	State   string `json:"state"`
 	Country string `json:"country"`
+	// The photo's GPS position; null for photos without one.
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
 }
 
 // Asset represents an Immich media asset

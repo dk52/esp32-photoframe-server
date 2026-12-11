@@ -63,6 +63,11 @@ type RenderOptions struct {
 	// ("Chania, Greece"); nothing is shown when it is empty.
 	ShowPhotoLocation bool
 	PhotoLocation     string
+	// ShowLocationQR draws a QR code that opens PhotoLatitude/PhotoLongitude
+	// in a maps app; nothing is drawn when the position is unknown.
+	ShowLocationQR bool
+	PhotoLatitude  *float64
+	PhotoLongitude *float64
 }
 
 const browserIdleTimeout = 1 * time.Minute
@@ -303,8 +308,11 @@ func (s *RendererService) Render(opts RenderOptions) (image.Image, error) {
 	if showPhotoDate {
 		photoDateStr = formatPhotoDate(*opts.PhotoDate, opts.PhotoDateLocal, opts.Timezone, opts.DateFormat)
 	}
-	photoLocation := strings.TrimSpace(opts.PhotoLocation)
-	showPhotoLocation := opts.ShowPhotoLocation && photoLocation != ""
+	photoLocation, showPhotoLocation := photoLocationFor(opts)
+
+	// The location QR code is drawn after the browser renders the layout
+	// (see drawLocationQR); the layout only keeps its corner free.
+	locationQR := locationQRFor(opts)
 
 	data := templateData{
 		Layout:        opts.Layout,
@@ -332,6 +340,9 @@ func (s *RendererService) Render(opts RenderOptions) (image.Image, error) {
 		// Where the photo was taken.
 		ShowPhotoLocation: showPhotoLocation,
 		PhotoLocation:     photoLocation,
+	}
+	if locationQR != nil {
+		data.LocationQRReserve = locationQRReserve(locationQR.Bounds().Dx())
 	}
 
 	var htmlBuf bytes.Buffer
@@ -387,6 +398,9 @@ func (s *RendererService) Render(opts RenderOptions) (image.Image, error) {
 		return nil, fmt.Errorf("failed to decode screenshot: %w", err)
 	}
 
+	if locationQR != nil {
+		return drawLocationQR(img, locationQR), nil
+	}
 	return img, nil
 }
 
@@ -416,6 +430,9 @@ type templateData struct {
 	// ShowPhotoLocation is set only when there is a PhotoLocation to show.
 	ShowPhotoLocation bool
 	PhotoLocation     string // where the photo was taken
+	// LocationQRReserve is the room in pixels kept free in the bottom-right
+	// corner for the location QR code; 0 when there is none.
+	LocationQRReserve int
 }
 
 func imageToBase64(img image.Image) (string, error) {
@@ -919,6 +936,21 @@ const layoutTemplate = `<!DOCTYPE html>
     min-height: 0;
     overflow: hidden;
   }
+
+  {{if .LocationQRReserve}}
+  /* Room for the location QR code, drawn into the bottom-right corner after
+     rendering: the overlay and bottom strips end left of it, side panels
+     above it. */
+  .layout-photo_overlay .overlay,
+  .layout-photo_info.portrait .info-panel,
+  .layout-side_panel.portrait .info-panel {
+    padding-right: {{.LocationQRReserve}}px;
+  }
+  .layout-photo_info.landscape .info-panel,
+  .layout-side_panel.landscape .info-panel {
+    padding-bottom: {{.LocationQRReserve}}px;
+  }
+  {{end}}
 
 </style>
 </head>

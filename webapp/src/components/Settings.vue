@@ -1631,6 +1631,12 @@
                               hide-details
                             ></v-checkbox>
                             <v-checkbox
+                              v-model="editingDevice.show_location_qr"
+                              label="Show Location QR Code"
+                              color="primary"
+                              hide-details
+                            ></v-checkbox>
+                            <v-checkbox
                               v-model="editingDevice.show_weather"
                               label="Show Weather"
                               color="primary"
@@ -3516,6 +3522,7 @@ const openAddDeviceDialog = () => {
     show_date: false,
     show_photo_date: false,
     show_photo_location: false,
+    show_location_qr: false,
     show_weather: false,
     weather_lat: null,
     weather_lon: null,
@@ -3669,6 +3676,7 @@ const saveDevice = async () => {
         show_date: editingDevice.show_date!,
         show_photo_date: editingDevice.show_photo_date || false,
         show_photo_location: editingDevice.show_photo_location || false,
+        show_location_qr: editingDevice.show_location_qr || false,
         show_weather: editingDevice.show_weather!,
         weather_lat: editingDevice.weather_lat || 0,
         weather_lon: editingDevice.weather_lon || 0,
@@ -3790,7 +3798,8 @@ const saveDevice = async () => {
         editingDevice.calendar_connection_id || null,
         deviceSource ? selectedConnectionId.value : null,
         editingDevice.max_calendar_events || 0,
-        editingDevice.show_photo_location || false
+        editingDevice.show_photo_location || false,
+        editingDevice.show_location_qr || false
       );
 
       // Write-only: only send when the field was filled in. Blank leaves any

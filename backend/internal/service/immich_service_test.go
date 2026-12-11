@@ -42,6 +42,13 @@ func geotagged(asset map[string]any, city, state, country string) map[string]any
 	return asset
 }
 
+// positioned adds a GPS position to an asset.
+func positioned(asset map[string]any, lat, lon float64) map[string]any {
+	exif := asset["exifInfo"].(map[string]any)
+	exif["latitude"], exif["longitude"] = lat, lon
+	return asset
+}
+
 func newFakeImmichServer(t *testing.T) *fakeImmichServer {
 	t.Helper()
 	f := &fakeImmichServer{}
@@ -59,7 +66,7 @@ func newFakeImmichServer(t *testing.T) *fakeImmichServer {
 			w.Write([]byte(`[{"id":"al1","albumName":"Trip","assetCount":3}]`))
 		case r.URL.Path == "/api/albums/al1":
 			enc.Encode(map[string]any{"id": "al1", "albumName": "Trip", "assetCount": 3, "assets": []any{
-				geotagged(immichAsset("a1", "IMAGE", "a1.jpg", "2021-06-07T08:09:10.000Z", 80, 120), "Chania", "Crete", "Greece"),
+				positioned(geotagged(immichAsset("a1", "IMAGE", "a1.jpg", "2021-06-07T08:09:10.000Z", 80, 120), "Chania", "Crete", "Greece"), 35.5138, 24.018),
 				immichAsset("a2", "IMAGE", "a2.jpg", "", 120, 80),
 				immichAsset("v1", "VIDEO", "v1.mp4", "", 1920, 1080),
 				immichAsset("raw", "IMAGE", "raw.dng", "", 100, 100),
@@ -145,6 +152,12 @@ func TestImmichServiceListsAndImportsSelectedAlbums(t *testing.T) {
 	assert.True(t, a2.PhotoDateLocal, "the local date is shown as is")
 	assert.Equal(t, "Chania, Greece", a1.PhotoLocation, "the place Immich geocoded")
 	assert.Empty(t, a2.PhotoLocation, "a photo without GPS has no place")
+	require.NotNil(t, a1.PhotoLatitude, "the GPS position Immich has")
+	require.NotNil(t, a1.PhotoLongitude)
+	assert.Equal(t, 35.5138, *a1.PhotoLatitude)
+	assert.Equal(t, 24.018, *a1.PhotoLongitude)
+	assert.Nil(t, a2.PhotoLatitude, "a photo without GPS has no position")
+	assert.Nil(t, a2.PhotoLongitude)
 
 	count, err := svc.GetPhotoCount()
 	require.NoError(t, err)

@@ -60,6 +60,10 @@ type Image struct {
 	// PhotoLocation is where the photo was taken ("Chania, Greece"), from
 	// the source's reverse geocoding; empty when unknown.
 	PhotoLocation string `gorm:"not null;default:''" json:"photo_location"`
+	// PhotoLatitude and PhotoLongitude are where the photo was taken, from
+	// its GPS position; nil when unknown.
+	PhotoLatitude  *float64 `json:"photo_latitude"`
+	PhotoLongitude *float64 `json:"photo_longitude"`
 }
 
 type Device struct {
@@ -93,6 +97,9 @@ type Device struct {
 	BackgroundColor string `json:"background_color" gorm:"default:''"`
 	// ShowPhotoLocation shows where the photo was taken in the overlay.
 	ShowPhotoLocation bool `json:"show_photo_location" gorm:"not null;default:false"`
+	// ShowLocationQR shows a QR code in the overlay that opens where the
+	// photo was taken in a maps app.
+	ShowLocationQR bool `json:"show_location_qr" gorm:"not null;default:false"`
 	// Last battery level the frame reported (X-Battery-Percentage header on
 	// image fetches); -1 = never reported
 	BatteryLevel      int        `json:"battery_level" gorm:"default:-1"`

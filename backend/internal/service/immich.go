@@ -230,6 +230,8 @@ func (s *ImmichService) FetchAlbumAssets(album model.Album) ([]RemoteAsset, erro
 			PhotoTakenAt:   photoDate,
 			PhotoDateLocal: photoDate != nil && local,
 			PhotoLocation:  formatPhotoLocation(a.ExifInfo.City, a.ExifInfo.State, a.ExifInfo.Country),
+			PhotoLatitude:  a.ExifInfo.Latitude,
+			PhotoLongitude: a.ExifInfo.Longitude,
 		})
 	}
 	return out, nil

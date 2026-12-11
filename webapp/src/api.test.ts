@@ -203,6 +203,7 @@ describe('api endpoint wrappers', () => {
       11,
       12,
       6,
+      true,
       true
     );
     expect(backend.seen[0].body).toMatchObject({
@@ -220,6 +221,7 @@ describe('api endpoint wrappers', () => {
       image_connection_id: 12,
       max_calendar_events: 6,
       show_photo_location: true,
+      show_location_qr: true,
     });
   });
 

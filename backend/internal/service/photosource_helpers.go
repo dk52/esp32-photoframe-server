@@ -60,15 +60,20 @@ func RunDBPhotoFlow(
 	}
 
 	resp := &imagesource.Response{Image: img, ImageIDs: ids}
-	if req.Device != nil && (req.Device.ShowPhotoDate || req.Device.ShowPhotoLocation) && len(ids) > 0 && ids[0] != 0 {
+	if req.Device != nil && (req.Device.ShowPhotoDate || req.Device.ShowPhotoLocation || req.Device.ShowLocationQR) && len(ids) > 0 && ids[0] != 0 {
 		var stored model.Image
-		if e := db.Select("photo_taken_at", "photo_date_local", "photo_location").First(&stored, ids[0]).Error; e == nil {
+		if e := db.Select("photo_taken_at", "photo_date_local", "photo_location", "photo_latitude", "photo_longitude").
+			First(&stored, ids[0]).Error; e == nil {
 			if req.Device.ShowPhotoDate {
 				resp.PhotoTakenAt = stored.PhotoTakenAt
 				resp.PhotoDateLocal = stored.PhotoDateLocal
 			}
 			if req.Device.ShowPhotoLocation {
 				resp.PhotoLocation = stored.PhotoLocation
+			}
+			if req.Device.ShowLocationQR {
+				resp.PhotoLatitude = stored.PhotoLatitude
+				resp.PhotoLongitude = stored.PhotoLongitude
 			}
 		}
 	}

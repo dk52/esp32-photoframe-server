@@ -65,6 +65,8 @@ func (h *DeviceHandler) AddDevice(c echo.Context) error {
 		MaxCalendarEvents int `json:"max_calendar_events"`
 		// Show where the photo was taken in the overlay.
 		ShowPhotoLocation bool `json:"show_photo_location"`
+		// Show a QR code that opens where the photo was taken.
+		ShowLocationQR bool `json:"show_location_qr"`
 		// Only needed when the frame requires a password on its own HTTP API.
 		HTTPPassword string `json:"http_password"`
 	}
@@ -109,6 +111,12 @@ func (h *DeviceHandler) AddDevice(c echo.Context) error {
 			return respondError(c, http.StatusInternalServerError, err.Error())
 		}
 		device.ShowPhotoLocation = true
+	}
+	if req.ShowLocationQR {
+		if err := h.db.Model(device).Update("show_location_qr", true).Error; err != nil {
+			return respondError(c, http.StatusInternalServerError, err.Error())
+		}
+		device.ShowLocationQR = true
 	}
 	return c.JSON(http.StatusCreated, device)
 }
@@ -389,6 +397,9 @@ func (h *DeviceHandler) UpdateDevice(c echo.Context) error {
 		// Show where the photo was taken in the overlay (nil: unchanged,
 		// for clients that predate the setting).
 		ShowPhotoLocation *bool `json:"show_photo_location"`
+		// Show a QR code that opens where the photo was taken (nil:
+		// unchanged, for clients that predate the setting).
+		ShowLocationQR *bool `json:"show_location_qr"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return respondError(c, http.StatusBadRequest, "invalid request")
@@ -430,6 +441,9 @@ func (h *DeviceHandler) UpdateDevice(c echo.Context) error {
 	if req.ShowPhotoLocation != nil {
 		fields["show_photo_location"] = *req.ShowPhotoLocation
 	}
+	if req.ShowLocationQR != nil {
+		fields["show_location_qr"] = *req.ShowLocationQR
+	}
 	if err := h.db.Model(device).Updates(fields).Error; err != nil {
 		return respondError(c, http.StatusInternalServerError, err.Error())
 	}
@@ -438,6 +452,9 @@ func (h *DeviceHandler) UpdateDevice(c echo.Context) error {
 	}
 	if req.ShowPhotoLocation != nil {
 		device.ShowPhotoLocation = *req.ShowPhotoLocation
+	}
+	if req.ShowLocationQR != nil {
+		device.ShowLocationQR = *req.ShowLocationQR
 	}
 	device.Source = req.Source
 	device.ImageConnectionID = imageConn

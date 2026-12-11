@@ -157,6 +157,7 @@ func (h *ImageHandler) ServeImage(c echo.Context) error {
 	showDate := false
 	showPhotoDate := false
 	showPhotoLocation := false
+	showLocationQR := false
 	showWeather := false
 	var lat, lon float64
 
@@ -168,6 +169,7 @@ func (h *ImageHandler) ServeImage(c echo.Context) error {
 		showDate = device.ShowDate
 		showPhotoDate = device.ShowPhotoDate
 		showPhotoLocation = device.ShowPhotoLocation
+		showLocationQR = device.ShowLocationQR
 		showWeather = device.ShowWeather
 		lat = device.WeatherLat
 		lon = device.WeatherLon
@@ -328,6 +330,7 @@ func (h *ImageHandler) ServeImage(c echo.Context) error {
 		photoDateLocal = sourceResp.PhotoDateLocal
 	}
 	photoLocation := sourceResp.PhotoLocation
+	photoLat, photoLon := sourceResp.PhotoLatitude, sourceResp.PhotoLongitude
 
 	// If the source asked to bypass post-processing, encode straight to PNG
 	// and ship it. The renderer overlay and epaper-image-convert pipeline
@@ -395,7 +398,7 @@ func (h *ImageHandler) ServeImage(c echo.Context) error {
 	}
 
 	// 2. Render layout (photo + overlay + calendar)
-	needsOverlay := showDate || showPhotoDate || showPhotoLocation || showWeather || showCalendar
+	needsOverlay := showDate || showPhotoDate || showPhotoLocation || showLocationQR || showWeather || showCalendar
 	var imgWithOverlay image.Image
 
 	if needsOverlay {
@@ -446,6 +449,10 @@ func (h *ImageHandler) ServeImage(c echo.Context) error {
 			// Where the photo was taken.
 			ShowPhotoLocation: showPhotoLocation,
 			PhotoLocation:     photoLocation,
+			// A QR code that opens where it was taken.
+			ShowLocationQR: showLocationQR,
+			PhotoLatitude:  photoLat,
+			PhotoLongitude: photoLon,
 		})
 		if renderErr != nil {
 			return respondError(c, http.StatusInternalServerError, "render failed: "+renderErr.Error())
